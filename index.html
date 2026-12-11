@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v44</title>
+<title>KerWork 资料库 · 原型 v45</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -299,8 +299,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 }
 .msg-ai { align-self: flex-start; font-size: 13.5px; line-height: 1.9; color: #333; max-width: 85%; }
 .msg-work { align-self: flex-start; display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
-.msg-rag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
-.msg-rag svg { color: var(--accent); flex-shrink: 0; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .file-card {
@@ -316,19 +314,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   font-size: 12px; color: #333;
 }
 .chat-ow:hover { border-color: #ccc; background: #fafafa; }
-.msg-cites {
-  align-self: stretch; background: var(--card);
-  border: 1px dashed var(--line); border-radius: 12px;
-  padding: 10px 14px; font-size: 12px;
-}
-.msg-cites .mc-t { color: #999; display: block; margin-bottom: 6px; }
-.mc-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.mc-item {
-  height: 28px; padding: 0 12px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--bg);
-  font-size: 12px; color: #333; cursor: pointer;
-}
-.mc-item:hover { border-color: #bbb; background: #fafafa; }
 .chat-dock { flex-shrink: 0; padding: 10px 26px 14px; max-width: 860px; width: 100%; margin: 0 auto; }
 .chat-input {
   display: flex; align-items: center; gap: 10px;
@@ -641,7 +626,7 @@ let folderSeq = 1, fileSeq = 100, openSeq = 10;
 const SUGGESTIONS = ['做一份年终汇报 PPT', '分析这份销售数据', '查宁德时代最新行情', '写一篇小红书爆款文案'];
 
 /* ============ State ============ */
-let state = { page: 'lib', knav: 'recent', type: '全部类型', q: '', sort: 'time', view: 'list', closedFolders: {}, autoPreview: true, autoRetrieval: true };
+let state = { page: 'lib', knav: 'recent', type: '全部类型', q: '', sort: 'time', view: 'list', closedFolders: {}, autoPreview: true };
 let home = { chips: [], promptText: '', messages: [], working: false, title: '', timers: [] };
 const freshHome = () => ({ chips: [], promptText: '', messages: [], working: false, title: '', timers: [] });
 
@@ -879,7 +864,7 @@ function saveOne(id) {
   if (f.saved) { unsaveOne(f); return; }
   /* 引用模型：同会话同名 = 同一路径，已收藏则不重复入库 */
   const dup = savedFiles().find(x => x.conv === f.conv && x.name === f.name);
-  if (dup) { touch(id); renderAll(); toast('该文件已在收藏中'); return; }
+  if (dup) { touch(id); renderAll(); toast('文件已收藏'); return; }
   f.saved = true;
   putInDefault(f);
   renderAll();
@@ -941,8 +926,7 @@ function openMoreMenu(id, btn) {
     <button class="menu-item" data-rn="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>重命名</button>
     <button class="menu-item" data-ow="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>打开方式</button>
     <div class="menu-sep"></div>
-    <button class="menu-item" data-remove="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>从资料库移除</button>
-    <button class="menu-item" data-del="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除源文件</button>`;
+    <button class="menu-item" data-del="1"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除</button>`;
   const r = btn.getBoundingClientRect();
   m.style.top = r.bottom + 6 + 'px';
   m.style.left = Math.max(8, Math.min(r.left - 150, window.innerWidth - 236)) + 'px';
@@ -959,21 +943,15 @@ function openMoreMenu(id, btn) {
   };
   ow.onmouseenter = openOwFlyout;
   ow.onclick = openOwFlyout;
-  m.querySelector('[data-remove]').onclick = () => {
-    closeMenus();
-    FOLDERS.forEach(fd => fd.files = fd.files.filter(x => x !== f.id));
-    FILES.splice(FILES.indexOf(f), 1);
-    renderAll(); toast('已从资料库移除');
-  };
   m.querySelector('[data-del]').onclick = () => {
     closeMenus();
     confirmDlg({
-      title: '删除源文件',
-      body: `将永久删除本地文件“${f.name}”，此操作无法撤销。`,
+      title: '删除文件',
+      body: `确定要删除「${f.name}」吗？删除后将无法恢复。`,
       onOk: () => {
         FOLDERS.forEach(fd => fd.files = fd.files.filter(x => x !== f.id));
         FILES.splice(FILES.indexOf(f), 1);
-        renderAll(); toast('已删除源文件');
+        renderAll(); toast('已删除');
       },
     });
   };
@@ -1031,7 +1009,7 @@ function showBanner(text, actions) {
 }
 function askSink(f, reason) {
   if (f.saved) return;
-  showBanner(`监测到您多次使用该资料，要帮您收藏吗？`, [
+  showBanner(`检测到您多次使用该资料，要帮您收藏吗？`, [
     { label: '收藏', cb: () => { saveOne(f.id); } },
     { label: '忽略', cb: () => {} },
   ]);
@@ -1105,10 +1083,6 @@ function renderHome() {
     e.stopPropagation();
     saveOne(+b.dataset.cstar);
     render();
-  });
-  el.querySelectorAll('[data-cite]').forEach(b => b.onclick = e => {
-    e.stopPropagation();
-    previewWindow(+b.dataset.cite);
   });
 }
 function renderLanding(el) {
@@ -1291,17 +1265,13 @@ function renderPicker(q) {
 }
 function msgHtml(m) {
   if (m.role === 'user') return `<div class="msg-user">${m.text}</div>`;
-  if (m.role === 'rag') return `<div class="msg-rag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>已检索知识库</div>`;
-  if (m.role === 'cites') {
-    return `<div class="msg-cites"><span class="mc-t">本次引用的收藏资料</span><div class="mc-list">${m.ids.map(id => { const f = FILES.find(x => x.id === id); return f ? `<button class="mc-item" data-cite="${id}">📄 ${f.name}</button>` : ''; }).join('')}</div></div>`;
-  }
   if (m.role === 'file') {
     const f = FILES.find(x => x.id === m.fid);
     if (!f) return '';
     return `<div class="file-card">
       <span class="att-icon" style="background:${f.color}">${f.ext.toUpperCase()}</span>
       <span class="att-txt"><div class="att-name">${f.name}</div>${f.saved ? '<div class="att-ext">已保存到「收藏」</div>' : ''}</span>
-      <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-cstar="${f.id}" title="${f.saved ? '更新快照到收藏' : '收藏'}">${svgStar(f.saved)}</button>
+      <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-cstar="${f.id}" title="${f.saved ? '取消收藏' : '收藏'}">${svgStar(f.saved)}</button>
     </div>`;
   }
   return `<div class="msg-ai">${m.text.replace(/\n/g, '<br>')}</div>`;
@@ -1319,47 +1289,23 @@ function sendTask() {
   home.working = true;
   inp.value = '';
   render();
-  const domain = (text.match(/「(.+?)」/) || [])[1] || '';
   const smallTalk = /^(你好|您好|hi|hello|嗨|在吗|哈喽)[!！。~～\s]*$/i.test(text) || text.length <= 4;
-  const optOut = /不要|不用|别用|别管|无需|跳过|无视/.test(text) && /资料|知识|检索|参考|之前|已有/.test(text);
-  let ragHit = false;
   const t = (fn, ms) => home.timers.push(setTimeout(fn, ms));
   if (smallTalk) {
     t(() => { home.messages.push({ role: 'ai', text: '你好！有什么想深入了解的领域吗？可以让我帮你整理成资料 📚' }); home.working = false; render(); }, 900);
     return;
   }
-  t(() => { home.messages.push({ role: 'ai', text: '好的，收到！我先分析一下你的意图…' }); render(); }, 700);
+  t(() => { home.messages.push({ role: 'ai', text: '好的，收到！' }); render(); }, 700);
   t(() => {
-    const createIntent = !/资料库|知识体系|知识库|整理成资料/.test(text) && /文案|文章|报告|ppt|邮件|周报|总结|方案|计划/.test(text);
-    const title = text.replace(/^(帮我|给我|请)/, '').replace(/(生成|写|做|整理)一?[篇份个]?/, '').replace(/[「」"]/g, '').replace(/需要.*$/, '').trim() || (createIntent ? '创作文档' : '通用知识');
-    if (state.autoRetrieval && !optOut) ragHit = true;
-    const gate = state.autoRetrieval && !optOut ? '，命中知识库检索' : optOut ? '：你明确表示不结合已有资料，已跳过知识库检索' : state.autoRetrieval ? '' : '，自动检索未开启，跳过';
-    const step3 = createIntent ? `生成「${title}」` : '生成结构化资料文档';
-    home.messages.push({ role: 'ai', text: optOut
-      ? `1️⃣ 意图分析${gate}\n2️⃣ 仅基于本次对话内容\n3️⃣ ${step3}`
-      : `1️⃣ 意图分析：${createIntent ? '内容创作类' : '知识构建类'}请求${gate}\n2️⃣ ${state.autoRetrieval && !optOut ? '检索本机与「收藏」中的相关素材' : '梳理已有上下文'}\n3️⃣ ${step3}` });
-    render();
-  }, 1800);
-  t(() => {
-    const createIntent = !/资料库|知识体系|知识库|整理成资料/.test(text) && /文案|文章|报告|ppt|邮件|周报|总结|方案|计划/.test(text);
-    const title = text.replace(/^(帮我|给我|请)/, '').replace(/(生成|写|做|整理)一?[篇份个]?/, '').replace(/[「」"]/g, '').replace(/需要.*$/, '').trim() || (createIntent ? '创作文档' : '通用知识');
-    const f = createIntent
-      ? { id: fileSeq++, name: `${title}.md`, ext: 'md', color: '#0db98a', size: '3 KB', sizeN: .1, ws: 'Desktop', conv: home.title || '对话', time: '刚刚', timeN: 0, opened: 0, saved: false, ver: 1, tags: [] }
-      : { id: fileSeq++, name: `「${domain || title}」领域资料库.md`, ext: 'md', color: '#4a8cf7', size: '86 KB', sizeN: .1, ws: 'Desktop', conv: 'AI 生成', time: '刚刚', timeN: 0, opened: 0, saved: true, ver: 1, tags: ['资料库'] };
+    const title = text.replace(/^(帮我|给我|请)/, '').replace(/(生成|写|做|整理)一?[篇份个]?/, '').replace(/[「」"]/g, '').replace(/需要.*$/, '').trim() || '创作文档';
+    const f = { id: fileSeq++, name: `${title}.md`, ext: 'md', color: '#0db98a', size: '3 KB', sizeN: .1, ws: 'Desktop', conv: home.title || '对话', time: '刚刚', timeN: 0, opened: 0, saved: false, ver: 1, tags: [] };
     FILES.push(f);
-    if (ragHit) home.messages.push({ role: 'rag' });
-    home.messages.push({ role: 'ai', text: createIntent
-      ? `「${title}」已生成完成 ✅ 开头钩子与正文结构参考了你收藏的资料，可以直接使用，也可以让我继续调整风格。`
-      : `「${domain || title}」资料库已生成完成 ✅ 包含：核心概念定义、知识体系框架、经典书籍与论文清单、常用工具与方法论、学习路径五个部分。` });
+    home.messages.push({ role: 'ai', text: `「${title}」已生成完成 ✅ 可以直接使用，也可以让我继续调整。` });
     home.messages.push({ role: 'file', fid: f.id });
-    if (ragHit) {
-      const cites = savedFiles().filter(x => x.id !== f.id).slice(0, 2);
-      if (cites.length) home.messages.push({ role: 'cites', ids: cites.map(x => x.id) });
-    }
     home.working = false;
     if (state.page === 'lib') renderAll();
     render();
-  }, 3400);
+  }, 2400);
 }
 function stopSim() {
   home.timers.forEach(clearTimeout);
@@ -1378,13 +1324,6 @@ function renderSettings() {
       <h2 class="set-h2">偏好设置</h2>
       <div class="set-card">
         <div class="set-row"><div><div class="set-name">自动预览成果物</div></div>${sw('autoPreview', state.autoPreview)}</div>
-      </div>
-      <h2 class="set-h2">资料库</h2>
-      <div class="set-card">
-        <div class="set-row">
-          <div><div class="set-name">自动检索资料库</div><div class="set-desc">开启后先对输入做意图分析，命中资料类意图时才检索「收藏」，回答末尾列出本次引用的资料清单；检索使用最低推理强度，控制消耗</div></div>
-          ${sw('autoRetrieval', state.autoRetrieval)}
-        </div>
       </div>
     </div>`;
   $('#setPage').querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
@@ -1552,7 +1491,7 @@ $('#fileInput').onchange = e => {
   });
   state.knav = 'mine';
   renderAll();
-  toast(added && skipped ? `已添加 ${added} 个文件，${skipped} 个已存在跳过` : added ? `已添加 ${added} 个文件` : '文件已存在，未重复添加');
+  toast(added && skipped ? `已添加 ${added} 个文件，${skipped} 个已存在跳过` : added ? `已添加 ${added} 个文件` : '文件已存在');
 };
 $('#chatPlusMenu').onclick = e => {
   const b = e.target.closest('[data-cp]');
