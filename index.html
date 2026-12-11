@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v49</title>
+<title>KerWork 资料库 · 原型 v50</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -562,6 +562,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 <!-- 新建菜单 -->
 <div class="menu" id="newMenu">
+  <button class="menu-item" data-nm="uploadFolder"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>上传文件夹</button>
   <button class="menu-item" data-nm="folder"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>新建文件夹</button>
 </div>
 <!-- 快速添加菜单 -->
@@ -581,6 +582,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 <!-- 资料库挑选浮层 -->
 <div class="picker-mask hidden" id="pickerMask"><div class="picker" id="pickerBox"></div></div>
+<!-- 上传文件夹选择 -->
+<input type="file" id="folderInput" webkitdirectory multiple style="display:none">
 <!-- 删除确认弹窗 -->
 <div class="dlg-mask hidden" id="dlgMask"></div>
 <!-- 预览弹窗 -->
@@ -1431,6 +1434,29 @@ $('#newMenu').onclick = e => {
   closeMenus();
   const act = b.dataset.nm;
   if (act === 'folder') createFolder();
+  else if (act === 'uploadFolder') $('#folderInput').click();
+};
+$('#folderInput').onchange = e => {
+  const picked = [...e.target.files];
+  e.target.value = '';
+  if (!picked.length) return;
+  const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const root = (picked[0].webkitRelativePath || '').split('/')[0] || '本地文件夹';
+  let fd = FOLDERS.find(x => x.name === root);
+  if (!fd) { fd = { id: 'F' + (++folderSeq), name: root, files: [] }; FOLDERS.push(fd); }
+  let added = 0;
+  picked.forEach(file => {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (FILES.some(x => x.uploaded && x.name === file.name && x.ws === root)) return;
+    const f = { id: fileSeq++, name: file.name, ext, color: '#8a63d2', size: fmtSize(file.size), sizeN: file.size / 1048576, ws: root, conv: null, time: '刚刚', timeN: 0, opened: 0, saved: true, ver: 1, tags: [], uploaded: true, recent: true, act: --actSeq };
+    FILES.push(f);
+    fd.files.push(f.id);
+    f.folderId = fd.id;
+    added++;
+  });
+  state.knav = 'mine';
+  renderAll();
+  toast(added ? `已添加文件夹「${root}」共 ${added} 个文件` : '文件夹已存在');
 };
 $('#chatPlusMenu').onclick = e => {
   const b = e.target.closest('[data-cp]');
