@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v47</title>
+<title>KerWork 资料库 · 原型 v48</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -1288,6 +1288,7 @@ function sendTask() {
   home.messages.push({ role: 'user', text });
   home.working = true;
   inp.value = '';
+  home.chips = [];
   render();
   const smallTalk = /^(你好|您好|hi|hello|嗨|在吗|哈喽)[!！。~～\s]*$/i.test(text) || text.length <= 4;
   const t = (fn, ms) => home.timers.push(setTimeout(fn, ms));
