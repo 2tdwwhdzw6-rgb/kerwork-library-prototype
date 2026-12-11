@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v46</title>
+<title>KerWork 资料库 · 原型 v47</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -615,8 +615,8 @@ const FILES = [
   { id: 7,  name: '市场调研原始数据.csv',  ext: 'csv',  color: '#10a85e', size: '864 KB', sizeN: .9,  ws: 'Desktop', conv: '整理用户访谈',         time: '8月25日',  timeN: 11, opened: 0,  saved: false, ver: 1, tags: ['数据'] },
   { id: 8,  name: '埋点需求.md',           ext: 'md',   color: '#4a8cf7', size: '12 KB',  sizeN: .1,  ws: 'cs5285',  conv: '帮我分析埋点需求文档', time: '8月12日',  timeN: 24, opened: 1,  saved: false, ver: 1, tags: ['学习'] },
   { id: 9,  name: '期中复习笔记.pdf',      ext: 'pdf',  color: '#e5484d', size: '5.4 MB', sizeN: 5.4, ws: 'cs5285',  conv: '整理期中复习重点',     time: '8月10日',  timeN: 26, opened: 0,  saved: true,  ver: 1, tags: ['学习'] },
-  { id: 10, name: '年度总结模板.docx',     ext: 'docx', color: '#0e9db8', size: '156 KB', sizeN: .2,  ws: null,      conv: null,                   time: '8月25日',  timeN: 12, opened: 0,  saved: true,  ver: 1, tags: ['模板'], uploaded: true, recent: false },
-  { id: 11, name: '周报汇报框架.pptx',     ext: 'pptx', color: '#0e9db8', size: '1.2 MB', sizeN: 1.2, ws: null,      conv: null,                   time: '8月18日',  timeN: 18, opened: 0,  saved: false, ver: 1, tags: ['模板'], uploaded: true, recent: false },
+  { id: 10, name: '年度总结模板.docx',     ext: 'docx', color: '#0e9db8', size: '156 KB', sizeN: .2,  ws: null,      conv: null,                   time: '8月25日',  timeN: 12, opened: 0,  saved: true,  ver: 1, tags: ['模板'], uploaded: true, recent: true },
+  { id: 11, name: '周报汇报框架.pptx',     ext: 'pptx', color: '#0e9db8', size: '1.2 MB', sizeN: 1.2, ws: null,      conv: null,                   time: '8月18日',  timeN: 18, opened: 0,  saved: false, ver: 1, tags: ['模板'], uploaded: true, recent: true },
 ];
 let FOLDERS = [{ id: 'F0', name: '默认', files: [4, 9, 10] }];
 FOLDERS.forEach(fd => fd.files.forEach(fid => { const f = FILES.find(x => x.id === fid); if (f) f.folderId = fd.id; }));
@@ -829,6 +829,8 @@ function previewWindow(id) {
           <div class="pv-slide"><b>2. 关键数据指标</b><i></i><i></i><i></i></div>
           <div class="pv-slide"><b>3. 下季度规划</b><i></i><i></i><i></i></div>
         </div>`
+      : ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(f.ext)
+        ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">🖼️</div><p style="font-weight:600;color:var(--text);margin-bottom:6px">图片预览</p><p style="color:var(--muted);font-size:12px;margin-bottom:14px">${f.name} · 由内置浏览器渲染</p></div></div>`
       : viewerDocHtml(f);
   m.innerHTML = `<div class="pv-win">
     <div class="pv-titlebar">
@@ -1484,6 +1486,7 @@ $('#fileInput').onchange = e => {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     const f = { id: fileSeq++, name: file.name, ext, color: '#8a63d2', size: fmtSize(file.size), sizeN: file.size / 1048576, ws: null, conv: null, time: '刚刚', timeN: 0, opened: 0, saved: true, ver: 1, tags: [], uploaded: true, recent: false };
     FILES.push(f);
+    touch(f.id);
     putInDefault(f);
     added++;
   });
