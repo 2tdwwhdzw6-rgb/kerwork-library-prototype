@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v51</title>
+<title>KerWork 资料库 · 原型 v52</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -962,14 +962,14 @@ function openFolderMenu(id, btn) {
     closeMenus();
     confirmDlg({
       title: '删除文件夹？',
-      body: `将移除“${fd.name}”及其中 ${fd.files.length} 个文件的收藏记录，源文件不受影响。`,
-      desc: fd.files.length === 0 ? '空文件夹，仅移除文件夹本身' : '',
-      okLabel: '移除',
+      body: `确定要删除“${fd.name}”吗？${fd.files.length ? `文件夹内 ${fd.files.length} 个文件的收藏记录将一并删除，源文件不受影响。` : ''}`,
+      desc: fd.files.length === 0 ? '空文件夹，仅删除文件夹本身' : '',
+      okLabel: '删除',
       onOk: () => {
         fd.files.forEach(fid => { const i = FILES.findIndex(x => x.id === fid); if (i > -1) FILES.splice(i, 1); });
         FOLDERS.splice(FOLDERS.indexOf(fd), 1);
         delete state.closedFolders[fd.id];
-        renderAll(); toast('已移除文件夹');
+        renderAll(); toast('已删除文件夹');
       },
     });
   };
