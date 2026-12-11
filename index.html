@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v52</title>
+<title>KerWork 资料库 · 原型 v53</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -821,6 +821,7 @@ function previewWindow(id) {
       <span class="pv-fic" style="background:${f.color}">${f.ext.toUpperCase()}</span>
       <span class="pv-name">${f.name}</span>
       <div class="pv-actions">
+        <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-pstar="${f.id}" title="${f.saved ? '取消收藏' : '收藏'}">${svgStar(f.saved)}</button>
         <button class="pv-btn" onclick="openOpenWith(${f.id}, innerWidth/2-110, 96)">打开方式</button>
         <button class="pv-btn primary" onclick="addToTask(${f.id}); closePv()">添加到对话</button>
         <button class="pv-x" onclick="closePv()" title="关闭"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -832,6 +833,12 @@ function previewWindow(id) {
   m.classList.remove('hidden');
   const doc = m.querySelector('.pv-doc');
   if (doc) m.querySelector('#pvWc').textContent = '字数：' + doc.innerText.replace(/\s/g, '').length;
+  m.querySelector('[data-pstar]').onclick = e => {
+    e.stopPropagation();
+    saveOne(f.id);
+    renderAll();
+    previewWindow(f.id);
+  };
 }
 function closePv() { $('#pvMask').classList.add('hidden'); }
 $('#pvMask').onclick = e => { if (e.target === e.currentTarget) closePv(); };
