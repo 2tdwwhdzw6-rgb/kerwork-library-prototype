@@ -946,7 +946,7 @@ function openMoreMenu(id, btn) {
   m.querySelector('[data-del]').onclick = () => {
     closeMenus();
     confirmDlg({
-      title: '删除文件',
+      title: '删除文件？',
       body: `确定要删除「${f.name}」吗？删除后将无法恢复。`,
       onOk: () => {
         FOLDERS.forEach(fd => fd.files = fd.files.filter(x => x !== f.id));
