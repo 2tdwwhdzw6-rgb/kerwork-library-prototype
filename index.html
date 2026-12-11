@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v45</title>
+<title>KerWork 资料库 · 原型 v46</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -515,7 +515,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
     </button>
     <div class="nav-list">
       <div class="nav-item" data-nav="专家"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>专家</span></div>
-      <div class="nav-item" data-nav="灵光指令"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>灵光指令</span></div>
       <div class="nav-item active" data-nav="资料库"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span>资料库</span></div>
     </div>
     <div class="sidebar-section">
@@ -593,7 +592,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 <div class="menu" id="chatPlusMenu">
   <button class="menu-item" data-cp="file"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>添加文件</button>
   <button class="menu-item" data-cp="expert"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>专家<span style="margin-left:auto;color:var(--muted)">›</span></button>
-  <button class="menu-item" data-cp="spark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></svg>灵光指令</button>
   <button class="menu-item" data-cp="lib"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>资料库</button>
 </div>
 <!-- 资料库挑选浮层 -->
@@ -1500,7 +1498,6 @@ $('#chatPlusMenu').onclick = e => {
   else {
     closeMenus();
     if (b.dataset.cp === 'file') toast('原型演示：打开系统文件选择器');
-    else if (b.dataset.cp === 'spark') toast('原型演示：选择灵光指令');
     else toast('原型演示：选择专家');
   }
 };
