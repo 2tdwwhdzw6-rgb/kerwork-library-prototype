@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v60</title>
+<title>KerWork 资料库 · 原型 v61</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -634,6 +634,25 @@ let FOLDERS = [{ id: 'F0', name: '默认', files: [4, 9, 10] }];
 FOLDERS.forEach(fd => fd.files.forEach(fid => { const f = FILES.find(x => x.id === fid); if (f) f.folderId = fd.id; }));
 let folderSeq = 1, fileSeq = 100, openSeq = 10;
 const SUGGESTIONS = ['做一份年终汇报 PPT', '分析这份销售数据', '查宁德时代最新行情', '写一篇小红书爆款文案'];
+/* 演示级拼音表：覆盖种子数据用字；产品实现应复用全局搜索的拼音索引 */
+const PINYIN_MAP = { 年:'nian',终:'zhong',汇:'hui',报:'bao',销:'xiao',售:'shou',数:'shu',据:'ju',分:'fen',析:'xi',周:'zhou',自:'zi',动:'dong',生:'sheng',成:'cheng',小:'xiao',红:'hong',书:'shu',爆:'bao',款:'kuan',文:'wen',案:'an',竞:'jing',品:'pin',功:'gong',能:'neng',对:'dui',比:'bi',用:'yong',户:'hu',访:'fang',谈:'tan',记:'ji',录:'lu',月:'yue',市:'shi',场:'chang',调:'diao',研:'yan',原:'yuan',始:'shi',埋:'mai',需:'xu',求:'qiu',学:'xue',习:'xi',期:'qi',中:'zhong',复:'fu',笔:'bi',度:'du',总:'zong',结:'jie',模:'mo',板:'ban',框:'kuang',架:'jia',默:'mo',认:'ren' };
+function pinyinOf(name) {
+  let full = '', initials = '';
+  for (const ch of name) {
+    const p = PINYIN_MAP[ch];
+    if (p) { full += p; initials += p[0]; }
+    else if (/[a-zA-Z0-9]/.test(ch)) { const c = ch.toLowerCase(); full += c; initials += c; }
+  }
+  return { full, initials };
+}
+function nameMatchQ(name, q) {
+  if (!q) return true;
+  const n = name.toLowerCase();
+  if (n.includes(q)) return true;
+  if (q.length < 2 || /[\u4e00-\u9fff]/.test(q)) return false;
+  const { full, initials } = pinyinOf(name);
+  return full.includes(q) || initials.includes(q);
+}
 const FULL_TEXT = {
   10: '年度总结模板：本模板包含季度总结与周报两个章节。周报部分按周填写，汇总本周完成事项、数据变化与下周计划；季度总结从目标达成、问题复盘、资源需求三个维度展开。',
   2: 'Q4 销售数据分析：本报告汇总四季度销售数据，按周报口径统计各区域销售额、环比与目标达成率，并给出下季度的资源分配建议。',
@@ -678,7 +697,7 @@ const TYPE_OPTIONS = ['全部类型', '文档', '表格', '幻灯片', '网页',
 function typeFilter(list) {
   return state.type !== '全部类型' ? list.filter(f => TYPE_MAP[f.ext] === state.type) : list;
 }
-function nameMatch(f) { return !state.q || f.name.toLowerCase().includes(state.q.toLowerCase()); }
+function nameMatch(f) { return nameMatchQ(f.name, state.q.toLowerCase()); }
 function contentMatch(f) { return !!state.q && !f.name.toLowerCase().includes(state.q.toLowerCase()) && fileText(f).toLowerCase().includes(state.q.toLowerCase()); }
 function applyFilter(list) {
   let out = typeFilter(list);
@@ -1225,6 +1244,7 @@ function openPicker(anchorItem) {
   pickerSelFolders = new Set(home.chips.filter(c => c.isFolder).map(c => String(c.id).replace('fold-', '')));
   pickerActive = -1;
   pickerShowSel = false;
+  initPickerSkeleton();
   renderPicker('');
   const box = $('#pickerBox');
   const menu = $('#chatPlusMenu');
@@ -1332,12 +1352,12 @@ function renderPicker(q) {
     parts.push(folderRowHtml(fd, idx++, open, kids.length));
     if (open) kids.forEach(f => emitFile(f, true));
   };
-  const inResult = fd => !q || fd.name.toLowerCase().includes(q) || fd.files.some(id => { const f = FILES.find(y => y.id === id); return f && f.name.toLowerCase().includes(q); });
+  const inResult = fd => !q || nameMatchQ(fd.name, q) || fd.files.some(id => { const f = FILES.find(y => y.id === id); return f && nameMatchQ(f.name, q); });
   const fds = FOLDERS.filter(inResult).sort((a, b) => {
     const act = fd => fd.files.length ? Math.min(...fd.files.map(actOf)) : 999;
     return act(a) - act(b);
   });
-  const loose = FILES.filter(f => !f.folderId && (!q || f.name.toLowerCase().includes(q))).sort((a, b) => (a.act ?? a.timeN) - (b.act ?? b.timeN));
+  const loose = FILES.filter(f => !f.folderId && nameMatchQ(f.name, q)).sort((a, b) => (a.act ?? a.timeN) - (b.act ?? b.timeN));
   const merged = [
     ...fds.map(fd => ({ isFolder: true, item: fd, act: fd.files.length ? Math.min(...fd.files.map(actOf)) : 999 })),
     ...loose.map(f => ({ isFolder: false, item: f, act: f.act ?? f.timeN })),
@@ -1346,25 +1366,32 @@ function renderPicker(q) {
     if (!x.isFolder) return emitFile(x.item, false);
     const fd = x.item;
     const kids = fd.files.map(id => FILES.find(y => y.id === id)).filter(Boolean);
-    const showKids = q ? (kids.filter(f => f.name.toLowerCase().includes(q)).length ? kids.filter(f => f.name.toLowerCase().includes(q)) : kids) : kids;
+    const hitKids = q ? kids.filter(f => nameMatchQ(f.name, q)) : kids;
+    const showKids = q ? (hitKids.length ? hitKids : kids) : kids;
     emitFolder(fd, q ? true : pickerExpanded.has(fd.id), showKids);
   });
   const body = merged.length ? parts.join('')
     : q ? `<div class="pk-none">无匹配资料<button class="bn-btn" id="pkClear">清空搜索</button></div>`
         : '<div class="pk-none">暂无最近资料</div>';
   const selCount = pickerSel.size + pickerSelFolders.size;
-  const selNames = [...pickerSel].map(fid => { const f = FILES.find(x => x.id === fid); return f ? { kind: 'file', name: f.name, id: fid } : null; }).filter(Boolean);
+  $('#pkBody').innerHTML = body;
+  $('#pkCount').textContent = `已选 ${selCount} 项`;
+  const clearBtn = $('#pkClear'); if (clearBtn) clearBtn.onclick = () => { $('#pkSearch').value = ''; renderPicker(''); $('#pkSearch').focus(); };
+  $('#pickerBox').querySelectorAll('[data-fold-toggle]').forEach(c => c.onclick = e => { e.stopPropagation(); pickerToggleExpand(c.dataset.foldToggle); });
+  $('#pickerBox').querySelectorAll('[data-pid]').forEach(r => r.onclick = () => { if (r.dataset.pf) pickerToggle(r.dataset.pid, true); else pickerToggle(+r.dataset.pid, false); });
+}
 
+function initPickerSkeleton() {
   $('#pickerBox').innerHTML = `
     <div class="picker-head"><span class="picker-title">从资料库添加</span><button class="kb-ic-btn" id="pkClose">✕</button></div>
-    <div class="picker-search ${q ? 'has-q' : ''}">
+    <div class="picker-search" id="pkSearchWrap">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="pkSearch" placeholder="搜索资料" value="${q.replace(/"/g, '&quot;')}"/>
+      <input id="pkSearch" placeholder="搜索资料"/>
       <button class="pk-search-clear" id="pkSearchClear" title="清空搜索">✕</button>
     </div>
-    <div class="picker-body">${body}</div>
+    <div class="picker-body" id="pkBody"></div>
     <div class="picker-foot">
-      <span class="pk-cnt" id="pkCount">已选 ${selCount} 项</span>
+      <span class="pk-cnt" id="pkCount">已选 0 项</span>
       <button class="bn-btn" id="pkCancel">取消</button>
       <button class="bn-btn primary" id="pkAdd">添加到对话</button>
     </div>`;
@@ -1381,19 +1408,16 @@ function renderPicker(q) {
     renderHome();
     toast(`已添加 ${n} 项引用`);
   };
-  $('#pkSearch').oninput = e => {
-    const pos = e.target.selectionStart;
-    e.target.closest('.picker-search').classList.toggle('has-q', !!e.target.value.trim());
-    renderPicker(e.target.value);
-    const s = $('#pkSearch');
-    s.focus();
-    s.setSelectionRange(pos, pos);
-  };
-  const clearBtn = $('#pkClear'); if (clearBtn) clearBtn.onclick = () => renderPicker('');
-  const pkSearchClear = $('#pkSearchClear'); if (pkSearchClear) pkSearchClear.onclick = () => renderPicker('');
-  $('#pickerBox').querySelectorAll('[data-fold-toggle]').forEach(c => c.onclick = e => { e.stopPropagation(); pickerToggleExpand(c.dataset.foldToggle); });
-$('#pickerBox').querySelectorAll('[data-pid]').forEach(r => r.onclick = () => { if (r.dataset.pf) pickerToggle(r.dataset.pid, true); else pickerToggle(+r.dataset.pid, false); });
-
+  /* IME 友好：输入框为常驻节点；组词中不触发过滤，compositionend 后再搜索 */
+  let composing = false;
+  const input = $('#pkSearch');
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; renderPicker(input.value); });
+  input.addEventListener('input', () => {
+    $('#pkSearchWrap').classList.toggle('has-q', !!input.value.trim());
+    if (!composing) renderPicker(input.value);
+  });
+  $('#pkSearchClear').onclick = () => { input.value = ''; renderPicker(''); input.focus(); };
 }
 function msgHtml(m) {
   if (m.role === 'user') return `<div class="msg-user">${m.text}</div>`;
