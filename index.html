@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v61</title>
+<title>KerWork 资料库 · 原型 v63</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -158,7 +158,7 @@ input { font-family: inherit; }
 .g-snippet { margin-top: 6px; font-size: 11px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .g-snippet .hl { background: rgba(13, 185, 138, .16); color: #077d5a; border-radius: 3px; padding: 0 2px; font-weight: 600; }
 .kb-row.has-sub { grid-template-rows: auto auto; align-items: start; }
-.kb-row.has-sub .c-snippet { grid-column: 2 / 5; grid-row: 2; margin: 2px 0 4px 0; }
+.kb-row.has-sub .c-snippet { grid-column: 1 / 5; grid-row: 2; margin: 2px 0 4px 36px; }
 .c-snippet { min-width: 0; font-size: 11.5px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .c-snippet .hl { background: rgba(13, 185, 138, .16); color: #077d5a; border-radius: 3px; padding: 0 2px; font-weight: 600; }
 .kb-row.has-sub { align-items: flex-start; }
@@ -274,6 +274,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 }
 .chip-area { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-area:empty { display: none; }
+.att-chip { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px 12px; max-width: 190px; }
+.att-chip .att-name { max-width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.att-chip .att-sub { display: flex; align-items: center; gap: 6px; }
+.att-chip .att-icon { width: 18px; height: 18px; font-size: 8px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+.att-chip .att-ext { font-size: 11px; color: var(--muted); }
+.att-chip .att-x { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: rgba(0,0,0,.06); font-size: 9px; display: grid; place-items: center; opacity: 0; transition: opacity .12s; }
+.att-chip:hover .att-x { opacity: 1; }
 .att-chip {
   display: flex; align-items: center; gap: 10px;
   background: var(--card); border: 1px solid var(--line);
@@ -398,6 +405,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .picker-search.has-q .pk-search-clear { display: grid; place-items: center; }
 .picker-body { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
 .picker-sec { font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 10px 6px 4px; }
+.pk-ref { margin-left: 6px; font-size: 10px; color: #077d5a; background: rgba(13, 185, 138, .12); border-radius: 4px; padding: 1px 5px; flex-shrink: 0; }
+.picker-row.child.pk-empty-child { color: var(--muted); font-size: 12px; cursor: default; }
 .pk-chevron { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; color: var(--muted); flex-shrink: 0; }
 .pk-chevron:hover { background: var(--hover); color: var(--text); }
 .picker-row.child { padding-left: 46px; }
@@ -740,9 +749,11 @@ function renderContent() {
   const el = $('#kbContent');
   if (state.knav === 'recent') {
     const base = typeFilter(recentList());
+    /* 检索重排：标题命中优先于内容命中，段内按时间倒序；分组规则内部使用，不外显 */
     const titleHits = sortList(base.filter(nameMatch));
     const contentHits = state.q ? sortList(base.filter(contentMatch)) : [];
-    if (!titleHits.length && !contentHits.length) {
+    const list = [...titleHits, ...contentHits];
+    if (!list.length) {
       el.innerHTML = state.q || state.type !== '全部类型'
         ? searchEmptyHtml('recent')
         : `<div class="kb-empty">${recentList().length ? '没有符合条件的资料' : '生成的资料会自动出现在这里'}</div>`;
@@ -750,17 +761,11 @@ function renderContent() {
       return;
     }
     if (state.view === 'grid') {
-      const sect = (title, list, snip) => list.length ? `<div class="kb-sect-title">${title}</div><div class="kb-grid">${list.map(f => cardHtml(f, snip ? snippetHtml(fileText(f), state.q) : '')).join('')}</div>` : '';
-      el.innerHTML = sect('标题匹配', titleHits, false) + sect('内容匹配', contentHits, true);
+      el.innerHTML = `<div class="kb-grid">${list.map(f => cardHtml(f, contentMatch(f) && !nameMatch(f) ? snippetHtml(fileText(f), state.q) : '')).join('')}</div>`;
       bindContent();
       return;
     }
-    const sectRows = (title, list, withSnippet) => {
-      if (!list.length) return '';
-      const rows = list.map(f => rowHtml(f, 'recent', 0, withSnippet ? snippetHtml(fileText(f), state.q) : '')).join('');
-      return `<div class="kb-sect-title">${title}</div>${rows}`;
-    };
-    el.innerHTML = `<div class="kb-list">${headRowHtml()}${sectRows('标题匹配', titleHits, false)}${sectRows('内容匹配', contentHits, true)}</div>`;
+    el.innerHTML = `<div class="kb-list">${headRowHtml()}${list.map(f => rowHtml(f, 'recent', 0, contentMatch(f) && !nameMatch(f) ? snippetHtml(fileText(f), state.q) : '')).join('')}</div>`;
     bindContent();
     return;
   }
@@ -806,9 +811,9 @@ function folderDetailHtml(fd) {
   if (!items.length) return `<div class="kb-detail"><div class="kb-row sub" style="cursor:default"><span class="c-td">空文件夹 · 去「最近」点 ⭐，或把文件拖到这里移入</span></div></div>`;
   if (state.view === 'grid') return `<div class="kb-detail" style="padding:8px"><div class="kb-grid">${items.map(f => cardHtml(f, snipOf(f))).join('')}</div></div>`;
   return `<div class="kb-detail">${items.map(f => `
-    <div class="kb-row sub" data-fid="${f.id}" draggable="true" data-dragfid="${f.id}">
+    <div class="kb-row sub${snipOf(f) ? ' has-sub' : ''}" data-fid="${f.id}" draggable="true" data-dragfid="${f.id}">
       <div class="c-name">${icHtml(f, 24)}<span class="nm">${f.name}</span>
-      </div>
+      </div>${snipOf(f) ? `<div class="c-snippet">${snipOf(f)}</div>` : ''}
       <div class="c-mid">
         <button class="kb-ic-btn" data-more="${f.id}" title="更多操作"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
         <button class="kb-ic-btn" data-task="${f.id}" title="添加到对话">${svgAddChat}</button>
@@ -1137,9 +1142,9 @@ function renderHome() {
   if (!home.messages.length) { renderLanding(el); return; }
   const chipHtml = home.chips.map(f => `
     <div class="att-chip">
-      <span class="att-icon" style="background:${f.color}">${f.ext.toUpperCase()}</span>
-      <span class="att-txt"><div class="att-name">${f.name}</div><div class="att-ext">${f.isFolder ? f.count + ' 个文件' : f.ext}</div></span>
       <button class="att-x" data-rmchip="${f.id}">✕</button>
+      <div class="att-name">${f.name}</div>
+      <div class="att-sub"><span class="att-icon" style="background:${f.color}">${f.isFolder ? 'DIR' : f.ext.toUpperCase()}</span><span class="att-ext">${f.isFolder ? '文件夹 · ' + f.count + ' 个文件' : f.ext}</span></div>
     </div>`).join('');
   const msgs = home.messages.map(msgHtml).join('') + (home.working ? workHtml() : '');
   const pane = state.sidePreview ? sidePaneHtml() : '';
@@ -1195,9 +1200,9 @@ function renderHome() {
 function renderLanding(el) {
   const chipHtml = home.chips.map(f => `
     <div class="att-chip">
-      <span class="att-icon" style="background:${f.color}">${f.ext.toUpperCase()}</span>
-      <span class="att-txt"><div class="att-name">${f.name}</div><div class="att-ext">${f.isFolder ? f.count + ' 个文件' : f.ext}</div></span>
       <button class="att-x" data-rmchip="${f.id}">✕</button>
+      <div class="att-name">${f.name}</div>
+      <div class="att-sub"><span class="att-icon" style="background:${f.color}">${f.isFolder ? 'DIR' : f.ext.toUpperCase()}</span><span class="att-ext">${f.isFolder ? '文件夹 · ' + f.count + ' 个文件' : f.ext}</span></div>
     </div>`).join('');
   el.innerHTML = `
     <div class="home-wrap">
@@ -1244,6 +1249,10 @@ function openPicker(anchorItem) {
   pickerSelFolders = new Set(home.chips.filter(c => c.isFolder).map(c => String(c.id).replace('fold-', '')));
   pickerActive = -1;
   pickerShowSel = false;
+  /* 自动展开包含已选 / 已引用文件的文件夹 */
+  FOLDERS.forEach(fd => {
+    if (pickerSelFolders.has(fd.id) || fd.files.some(id => pickerSel.has(id))) pickerExpanded.add(fd.id);
+  });
   initPickerSkeleton();
   renderPicker('');
   const box = $('#pickerBox');
@@ -1332,15 +1341,17 @@ function renderPicker(q) {
   q = (q || '').toLowerCase();
   const checkHtml = fd => pickerSelFolders.has(fd.id) ? '✓'
     : fd.files.some(id => pickerSel.has(id)) ? '–' : '';
+  const refBadge = f => home.chips.some(c => !c.isFolder && c.id === f.id) ? '<span class="pk-ref">已引用</span>' : '';
+  const folderRefBadge = fd => home.chips.some(c => c.isFolder && c.id === 'fold-' + fd.id) ? '<span class="pk-ref">已引用</span>' : '';
   const folderRowHtml = (fd, i, open, matchedCount) => `<div class="picker-row folder ${pickerSelFolders.has(fd.id) ? 'on' : ''} ${pickerActive === i ? 'active' : ''}" data-pid="${fd.id}" data-pf="1" data-rowindex="${i}">
     <button class="pk-chevron" data-fold-toggle="${fd.id}" title="${open ? '折叠' : '展开'}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="transform:rotate(${open ? 90 : 0}deg)"><polyline points="9 6 15 12 9 18"/></svg></button>
-    <span class="file-ic" style="width:26px;height:26px;background:#f5b840;font-size:9px;color:#7a5b00;display:inline-flex;align-items:center;justify-content:center;border-radius:6px">DIR</span><span class="pk-name">${fd.name}</span><span class="pk-ext">DIR</span><span class="pk-meta">${q && matchedCount ? matchedCount + ' 个匹配文件' : '文件夹 · ' + fd.files.length + ' 个文件'}</span>
+    <span class="file-ic" style="width:26px;height:26px;background:#f5b840;font-size:9px;color:#7a5b00;display:inline-flex;align-items:center;justify-content:center;border-radius:6px">DIR</span><span class="pk-name">${fd.name}</span>${folderRefBadge(fd)}<span class="pk-ext">DIR</span><span class="pk-meta">${q && matchedCount ? matchedCount + ' 个匹配文件' : '文件夹 · ' + fd.files.length + ' 个文件'}</span>
     <span class="pk-check">${checkHtml(fd)}</span></div>`;
   const childRowHtml = (f, i) => `<div class="picker-row child ${pickerSel.has(f.id) ? 'on' : ''} ${pickerActive === i ? 'active' : ''}" data-pid="${f.id}" data-rowindex="${i}">
-    ${icHtml(f, 22)}<span class="pk-name">${f.name}</span><span class="pk-ext">${f.ext.toUpperCase()}</span><span class="pk-meta">${f.size}</span>
+    ${icHtml(f, 22)}<span class="pk-name">${f.name}</span>${refBadge(f)}<span class="pk-ext">${f.ext.toUpperCase()}</span><span class="pk-meta">${f.size}</span>
     <span class="pk-check">${pickerSel.has(f.id) ? '✓' : ''}</span></div>`;
   const row = (f, i) => `<div class="picker-row ${pickerSel.has(f.id) ? 'on' : ''} ${pickerActive === i ? 'active' : ''}" data-pid="${f.id}" data-rowindex="${i}">
-    ${icHtml(f, 26)}<span class="pk-name">${f.name}</span><span class="pk-ext">${f.ext.toUpperCase()}</span><span class="pk-meta">${f.size}</span>
+    ${icHtml(f, 26)}<span class="pk-name">${f.name}</span>${refBadge(f)}<span class="pk-ext">${f.ext.toUpperCase()}</span><span class="pk-meta">${f.size}</span>
     <span class="pk-check">${pickerSel.has(f.id) ? '✓' : ''}</span></div>`;
   let idx = 0;
   pickerRows = [];
@@ -1350,7 +1361,8 @@ function renderPicker(q) {
   const emitFolder = (fd, open, kids) => {
     pickerRows.push({ id: fd.id, isFolder: true });
     parts.push(folderRowHtml(fd, idx++, open, kids.length));
-    if (open) kids.forEach(f => emitFile(f, true));
+    if (open && kids.length) kids.forEach(f => emitFile(f, true));
+    else if (open) parts.push('<div class="picker-row child pk-empty-child">文件夹为空</div>');
   };
   const inResult = fd => !q || nameMatchQ(fd.name, q) || fd.files.some(id => { const f = FILES.find(y => y.id === id); return f && nameMatchQ(f.name, q); });
   const fds = FOLDERS.filter(inResult).sort((a, b) => {
