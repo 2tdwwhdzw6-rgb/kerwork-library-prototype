@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v53</title>
+<title>KerWork 资料库 · 原型 v54</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -288,6 +288,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* ============ 对话页（任务进行中） ============ */
 #homePage { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.chat-body .chat-page { flex: 1; min-width: 0; }
+.preview-pane {
+  width: 44%; min-width: 420px; flex-shrink: 0;
+  border-left: 1px solid var(--line); background: var(--card);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.pv-pane-head {
+  height: 46px; flex-shrink: 0; display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; border-bottom: 1px solid var(--line);
+}
+.pv-pane-name { font-size: 12.5px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-pane-body { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg); padding: 18px 20px; }
 .chat-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .chat-title { padding: 20px 26px 4px; font-size: 15px; font-weight: 600; }
 .chat-msgs { flex: 1; overflow-y: auto; padding: 18px 26px 12px; display: flex; flex-direction: column; gap: 16px; max-width: 860px; width: 100%; margin: 0 auto; }
@@ -1004,6 +1017,35 @@ function addFolderToTask(fid) {
   render();
   toast(`文件夹「${fd.name}」已添加到新对话输入框`);
 }
+function sidePaneHtml() {
+  const f = FILES.find(x => x.id === state.sidePreview);
+  if (!f) { state.sidePreview = null; return ''; }
+  const isSheet = ['xlsx', 'csv'].includes(f.ext);
+  const content = isSheet
+    ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">📊</div><p style="font-weight:600;color:var(--text);margin-bottom:14px">表格文件支持用本机应用打开</p><button class="pv-btn" onclick="openOpenWith(${f.id}, event.clientX, event.clientY)">打开方式</button></div></div>`
+    : f.ext === 'pptx'
+      ? `<div class="pv-slides">
+          <div class="pv-slide cover">年终汇报 · Q4 复盘与展望</div>
+          <div class="pv-slide"><b>1. 本季度核心成果</b><i></i><i></i><i></i></div>
+          <div class="pv-slide"><b>2. 关键数据指标</b><i></i><i></i><i></i></div>
+          <div class="pv-slide"><b>3. 下季度规划</b><i></i><i></i></div>
+        </div>`
+      : ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(f.ext)
+        ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">🖼️</div><p style="font-weight:600;color:var(--text);margin-bottom:6px">图片预览</p><p style="color:var(--muted);font-size:12px;margin-bottom:14px">由内置浏览器渲染</p></div></div>`
+      : viewerDocHtml(f);
+  return `<div class="preview-pane">
+    <div class="pv-pane-head">
+      <span class="file-ic" style="width:22px;height:22px;background:${f.color};font-size:8px">${f.ext.toUpperCase()}</span>
+      <span class="pv-pane-name">${f.name}</span>
+      <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-pstar="${f.id}" title="${f.saved ? '取消收藏' : '收藏'}">${svgStar(f.saved)}</button>
+      <button class="pv-btn" onclick="openOpenWith(${f.id}, innerWidth-260, 60)">打开方式</button>
+      <button class="kb-ic-btn" onclick="closeSidePreview()" title="关闭">✕</button>
+    </div>
+    <div class="pv-pane-body">${content}</div>
+  </div>`;
+}
+function openSidePreview(id) { state.sidePreview = id; render(); }
+function closeSidePreview() { state.sidePreview = null; render(); }
 function renderHome() {
   const el = $('#homePage');
   if (!home.messages.length) { renderLanding(el); return; }
@@ -1014,7 +1056,9 @@ function renderHome() {
       <button class="att-x" data-rmchip="${f.id}">✕</button>
     </div>`).join('');
   const msgs = home.messages.map(msgHtml).join('') + (home.working ? workHtml() : '');
+  const pane = state.sidePreview ? sidePaneHtml() : '';
   el.innerHTML = `
+    <div class="chat-body">
     <div class="chat-page">
       <div class="chat-title">${home.title || '新任务'}</div>
       <div class="chat-msgs" id="chatMsgs">${msgs}</div>
@@ -1027,6 +1071,8 @@ function renderHome() {
         </div>
         <div class="chat-foot">内容由AI生成，请注意甄别</div>
       </div>
+    </div>
+    ${pane}
     </div>`;
   const cm = $('#chatMsgs');
   cm.scrollTop = cm.scrollHeight;
@@ -1048,6 +1094,15 @@ function renderHome() {
   el.querySelectorAll('[data-cstar]').forEach(b => b.onclick = e => {
     e.stopPropagation();
     saveOne(+b.dataset.cstar);
+    render();
+  });
+  el.querySelectorAll('[data-fcard]').forEach(c => c.onclick = e => {
+    if (e.target.closest('[data-cstar]')) return;
+    openSidePreview(+c.dataset.fcard);
+  });
+  el.querySelectorAll('[data-pstar]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    saveOne(+b.dataset.pstar);
     render();
   });
 }
@@ -1242,7 +1297,7 @@ function msgHtml(m) {
   if (m.role === 'file') {
     const f = FILES.find(x => x.id === m.fid);
     if (!f) return '';
-    return `<div class="file-card">
+    return `<div class="file-card" data-fcard="${f.id}" title="点击在右侧预览区打开" style="cursor:pointer">
       <span class="att-icon" style="background:${f.color}">${f.ext.toUpperCase()}</span>
       <span class="att-txt"><div class="att-name">${f.name}</div>${f.saved ? '<div class="att-ext">已保存到「收藏」</div>' : ''}</span>
       <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-cstar="${f.id}" title="${f.saved ? '取消收藏' : '收藏'}">${svgStar(f.saved)}</button>
