@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v57</title>
+<title>KerWork 资料库 · 原型 v58</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -724,7 +724,9 @@ function renderContent() {
     const titleHits = sortList(base.filter(nameMatch));
     const contentHits = state.q ? sortList(base.filter(contentMatch)) : [];
     if (!titleHits.length && !contentHits.length) {
-      el.innerHTML = `<div class="kb-empty">${recentList().length ? '没有符合条件的资料' : '生成的资料会自动出现在这里'}</div>`;
+      el.innerHTML = state.q || state.type !== '全部类型'
+        ? searchEmptyHtml('recent')
+        : `<div class="kb-empty">${recentList().length ? '没有符合条件的资料' : '生成的资料会自动出现在这里'}</div>`;
       bindContent();
       return;
     }
@@ -827,12 +829,18 @@ function folderSearchItems(fd) {
   const contentHits = state.q ? typeFilter(files.filter(contentMatch)).filter(f => !titleHits.includes(f)) : [];
   return { titleHits, contentHits, items: [...titleHits, ...contentHits] };
 }
+function searchEmptyHtml(tab) {
+  return tab === 'mine'
+    ? `<div class="kb-empty"><div class="kb-empty-title">没有找到相关资料</div><div class="kb-empty-desc">换个关键词试试，或前往「最近」收藏资料</div><button class="kb-empty-btn" onclick="gotoRecent()">去「最近」看看</button></div>`
+    : `<div class="kb-empty"><div class="kb-empty-title">没有找到相关资料</div><div class="kb-empty-desc">换个关键词，或调整类型筛选再试试</div><button class="kb-empty-btn" onclick="clearSearchFilters()">清空筛选</button></div>`;
+}
+function clearSearchFilters() { state.q = ''; state.type = '全部类型'; renderAll(); }
 function mineHtml() {
   const filtered = state.q || state.type !== '全部类型';
   const anyHit = FOLDERS.some(fd => folderSearchItems(fd).items.length);
-  const guide = !savedFiles().length && !filtered ? mineEmptyHtml()
-    : filtered && !anyHit ? '<div class="kb-empty">没有符合条件的资料</div>' : '';
+  const guide = !savedFiles().length && !filtered ? mineEmptyHtml() : '';
   if (state.view === 'grid') {
+    if (filtered && !anyHit) return searchEmptyHtml('mine');
     let html = `${guide}` + FOLDERS.map(fd => {
       const { items } = folderSearchItems(fd);
       if (filtered && !items.length) return '';
@@ -841,6 +849,7 @@ function mineHtml() {
     }).join('');
     return html;
   }
+  if (filtered && !anyHit) return searchEmptyHtml('mine');
   const rows = FOLDERS.map(fd => {
     const { items } = folderSearchItems(fd);
     if (filtered && !items.length) return '';
