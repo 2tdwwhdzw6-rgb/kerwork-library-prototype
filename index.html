@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v65</title>
+<title>KerWork 资料库 · 原型 v66</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -1071,7 +1071,7 @@ function openFolderMenu(id, btn) {
     confirmDlg({
       title: '删除文件夹？',
       body: fd.files.length
-        ? `确定要删除“${fd.name}”吗？将删除其中 ${fd.files.length} 个文件（${fd.files.slice(0, 2).map(id => { const f = FILES.find(x => x.id === id); return f ? '“' + f.name + '”' : ''; }).join('、')}${fd.files.length > 2 ? ' 等' : ''}）及对应源文件，删除后无法恢复。`
+        ? `确定要删除“${fd.name}”吗？将一并删除其中的 ${fd.files.length} 个文件及对应源文件。`
         : `确定要删除“${fd.name}”吗？`,
       desc: fd.files.length === 0 ? '空文件夹，仅删除文件夹本身' : '',
       okLabel: '删除',
