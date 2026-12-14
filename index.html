@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v59</title>
+<title>KerWork 资料库 · 原型 v60</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -1272,6 +1272,13 @@ function pickerToggle(id, isFolder) {
       pickerSel.add(id);
       FOLDERS.forEach(fd => { if (fd.files.includes(id)) pickerSelFolders.delete(fd.id); });
     }
+    // 全选升级：文件夹内子文件全部被单独勾选时，自动升级为整包文件夹引用
+    FOLDERS.forEach(fd => {
+      if (fd.files.length && fd.files.every(x => pickerSel.has(x))) {
+        pickerSelFolders.add(fd.id);
+        fd.files.forEach(x => pickerSel.delete(x));
+      }
+    });
   }
   renderPicker($('#pkSearch').value);
 }
