@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v56</title>
+<title>KerWork 资料库 · 原型 v57</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -155,6 +155,15 @@ input { font-family: inherit; }
 .kb-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 28px 32px; }
 .kb-tablehead, .kb-row { display: grid; grid-template-columns: minmax(0, 2.2fr) 1.2fr 1fr 1fr; gap: 12px; align-items: center; }
 .kb-sort.on { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+.g-snippet { margin-top: 6px; font-size: 11px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.g-snippet .hl { background: rgba(13, 185, 138, .16); color: #077d5a; border-radius: 3px; padding: 0 2px; font-weight: 600; }
+.kb-row.has-sub { grid-template-rows: auto auto; align-items: start; }
+.kb-row.has-sub .c-snippet { grid-column: 2 / 5; grid-row: 2; margin: 2px 0 4px 0; }
+.c-snippet { min-width: 0; font-size: 11.5px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.c-snippet .hl { background: rgba(13, 185, 138, .16); color: #077d5a; border-radius: 3px; padding: 0 2px; font-weight: 600; }
+.kb-row.has-sub { align-items: flex-start; }
+.kb-row.has-sub .c-name { align-items: center; }
+.kb-sect-title { padding: 10px 14px 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
 .kb-tablehead { padding: 9px 14px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line-soft); }
 .kb-list { border-top: none; padding: 2px 8px 8px; }
 .kb-list.wk .kb-row { opacity: .8; }
@@ -625,6 +634,27 @@ let FOLDERS = [{ id: 'F0', name: '默认', files: [4, 9, 10] }];
 FOLDERS.forEach(fd => fd.files.forEach(fid => { const f = FILES.find(x => x.id === fid); if (f) f.folderId = fd.id; }));
 let folderSeq = 1, fileSeq = 100, openSeq = 10;
 const SUGGESTIONS = ['做一份年终汇报 PPT', '分析这份销售数据', '查宁德时代最新行情', '写一篇小红书爆款文案'];
+const FULL_TEXT = {
+  10: '年度总结模板：本模板包含季度总结与周报两个章节。周报部分按周填写，汇总本周完成事项、数据变化与下周计划；季度总结从目标达成、问题复盘、资源需求三个维度展开。',
+  2: 'Q4 销售数据分析：本报告汇总四季度销售数据，按周报口径统计各区域销售额、环比与目标达成率，并给出下季度的资源分配建议。',
+  5: '竞品功能对比报告：对比 3 款桌面 AI 助手。竞品 A 每周输出产品周报；竞品 B 无周报机制，仅按需生成；KerWork 支持自动归档与成果物复用。',
+};
+
+function fileText(f) {
+  const t = FULL_TEXT[f.id];
+  if (t) return t;
+  const p = PREVIEW_TEXT[f.id];
+  return p ? [p.h, ...(p.ps || []), ...(p.list || [])].join(' ') : '';
+}
+function snippetHtml(text, q) {
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return '';
+  const start = Math.max(0, i - 16);
+  const end = Math.min(text.length, i + q.length + 16);
+  const seg = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  const re = new RegExp(q.replace(/[.*+?^\${}()|[\]\\]/g, '\\&'), 'gi');
+  return seg.replace(re, m => `<mark class="hl">${m}</mark>`);
+}
 
 /* ============ State ============ */
 let state = { page: 'lib', knav: 'recent', type: '全部类型', q: '', sort: 'time', view: 'list', closedFolders: {}, autoPreview: true };
@@ -645,10 +675,14 @@ const recentList = () => FILES.filter(f => f.recent !== false);
 function recentFiles() { return recentList().sort((a, b) => (a.act ?? a.timeN) - (b.act ?? b.timeN)).slice(0, 5); }
 const TYPE_MAP = { md: '文档', docx: '文档', doc: '文档', pdf: '文档', txt: '文档', xlsx: '表格', csv: '表格', numbers: '表格', pptx: '幻灯片', key: '幻灯片', png: '图片', jpg: '图片', jpeg: '图片', gif: '图片', webp: '图片', html: '网页' };
 const TYPE_OPTIONS = ['全部类型', '文档', '表格', '幻灯片', '网页', '图片'];
+function typeFilter(list) {
+  return state.type !== '全部类型' ? list.filter(f => TYPE_MAP[f.ext] === state.type) : list;
+}
+function nameMatch(f) { return !state.q || f.name.toLowerCase().includes(state.q.toLowerCase()); }
+function contentMatch(f) { return !!state.q && !f.name.toLowerCase().includes(state.q.toLowerCase()) && fileText(f).toLowerCase().includes(state.q.toLowerCase()); }
 function applyFilter(list) {
-  let out = list;
-  if (state.type !== '全部类型') out = out.filter(f => TYPE_MAP[f.ext] === state.type);
-  if (state.q) out = out.filter(f => f.name.toLowerCase().includes(state.q.toLowerCase()));
+  let out = typeFilter(list);
+  if (state.q) out = out.filter(nameMatch);
   return out;
 }
 function sortList(list) {
@@ -686,31 +720,45 @@ function renderTabs() {
 function renderContent() {
   const el = $('#kbContent');
   if (state.knav === 'recent') {
-    const list = sortList(applyFilter(recentList()));
-    if (!list.length) {
+    const base = typeFilter(recentList());
+    const titleHits = sortList(base.filter(nameMatch));
+    const contentHits = state.q ? sortList(base.filter(contentMatch)) : [];
+    if (!titleHits.length && !contentHits.length) {
       el.innerHTML = `<div class="kb-empty">${recentList().length ? '没有符合条件的资料' : '生成的资料会自动出现在这里'}</div>`;
-    } else if (state.view === 'grid') {
-      el.innerHTML = `<div class="kb-grid">${list.map(cardHtml).join('')}</div>`;
-    } else {
-      el.innerHTML = `<div class="kb-list">${headRowHtml()}${list.map(f => rowHtml(f, 'recent', 0)).join('')}</div>`;
+      bindContent();
+      return;
     }
-  } else {
-    el.innerHTML = mineHtml();
+    if (state.view === 'grid') {
+      const sect = (title, list, snip) => list.length ? `<div class="kb-sect-title">${title}</div><div class="kb-grid">${list.map(f => cardHtml(f, snip ? snippetHtml(fileText(f), state.q) : '')).join('')}</div>` : '';
+      el.innerHTML = sect('标题匹配', titleHits, false) + sect('内容匹配', contentHits, true);
+      bindContent();
+      return;
+    }
+    const sectRows = (title, list, withSnippet) => {
+      if (!list.length) return '';
+      const rows = list.map(f => rowHtml(f, 'recent', 0, withSnippet ? snippetHtml(fileText(f), state.q) : '')).join('');
+      return `<div class="kb-sect-title">${title}</div>${rows}`;
+    };
+    el.innerHTML = `<div class="kb-list">${headRowHtml()}${sectRows('标题匹配', titleHits, false)}${sectRows('内容匹配', contentHits, true)}</div>`;
+    bindContent();
+    return;
   }
+  el.innerHTML = mineHtml();
   bindContent();
 }
 function typeLabel(f) { return TYPE_MAP[f.ext] || f.ext.toUpperCase(); }
 function headRowHtml() {
   return `<div class="kb-tablehead"><span>名称</span><span></span><span>类型</span><span>时间</span></div>`;
 }
-function rowHtml(f, view, lv) {
+function rowHtml(f, view, lv, snippet) {
   const starTitle = f.saved ? '取消收藏' : '收藏';
-  return `<div class="kb-row ${lv === 2 ? 'lv2' : ''}" data-fid="${f.id}"${view === 'mine' ? ` draggable="true" data-dragfid="${f.id}"` : ''}>
+  const sub = snippet ? `<div class="c-snippet">${snippet}</div>` : '';
+  return `<div class="kb-row ${lv === 2 ? 'lv2' : ''} ${snippet ? 'has-sub' : ''}" data-fid="${f.id}"${view === 'mine' ? ` draggable="true" data-dragfid="${f.id}"` : ''}>
     <div class="c-name">${icHtml(f, 26)}<span class="nm">${f.name}</span>
       <span class="c-inline">
         <button class="kb-ic-btn star ${f.saved ? 'on' : ''}" data-save="${f.id}" title="${starTitle}">${svgStar(f.saved)}</button>
       </span>
-    </div>
+    </div>${sub}
     <div class="c-mid">
       <button class="kb-ic-btn" data-more="${f.id}" title="更多操作"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
       <button class="kb-ic-btn" data-task="${f.id}" title="添加到对话">${svgAddChat}</button>
@@ -732,9 +780,10 @@ function folderRowHtml(fd) {
 }
 function folderDetailHtml(fd) {
   const allItems = fd.files.map(fid => FILES.find(x => x.id === fid)).filter(Boolean);
-  const items = (state.q || state.type !== '全部类型') ? applyFilter(allItems) : allItems;
+  const items = (state.q || state.type !== '全部类型') ? folderSearchItems(fd).items : allItems;
+  const snipOf = f => (state.q && contentMatch(f) && !nameMatch(f)) ? snippetHtml(fileText(f), state.q) : '';
   if (!items.length) return `<div class="kb-detail"><div class="kb-row sub" style="cursor:default"><span class="c-td">空文件夹 · 把文件拖到这里即可移入</span></div></div>`;
-  if (state.view === 'grid') return `<div class="kb-detail" style="padding:8px"><div class="kb-grid">${items.map(cardHtml).join('')}</div></div>`;
+  if (state.view === 'grid') return `<div class="kb-detail" style="padding:8px"><div class="kb-grid">${items.map(f => cardHtml(f, snipOf(f))).join('')}</div></div>`;
   return `<div class="kb-detail">${items.map(f => `
     <div class="kb-row sub" data-fid="${f.id}" draggable="true" data-dragfid="${f.id}">
       <div class="c-name">${icHtml(f, 24)}<span class="nm">${f.name}</span>
@@ -747,7 +796,7 @@ function folderDetailHtml(fd) {
       <span class="c-td">${f.time}</span>
     </div>`).join('')}</div>`;
 }
-function cardHtml(f) {
+function cardHtml(f, snippet) {
   const mine = state.knav === 'mine';
   return `<div class="g-card" data-fid="${f.id}"${mine ? ` draggable="true" data-dragfid="${f.id}"` : ''}>
     <div class="g-acts">
@@ -756,7 +805,7 @@ function cardHtml(f) {
       <button class="kb-ic-btn" data-task="${f.id}" title="添加到对话">${svgAddChat}</button>
     </div>
     <div class="g-ic">${icHtml(f, 40)}</div>
-    <div class="g-name">${f.name}</div>
+    <div class="g-name">${f.name}</div>${snippet ? `<div class="g-snippet">${snippet}</div>` : ''}
     <div class="g-meta">${typeLabel(f)} · ${f.time}</div>
   </div>`;
 }
@@ -772,21 +821,31 @@ function folderCardHtml(fd) {
 function mineEmptyHtml() {
   return `<div class="kb-empty"><div class="kb-empty-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div class="kb-empty-title">还没有收藏的资料</div><div class="kb-empty-desc">在「最近」或对话成果物卡片点 ⭐，资料会收进「默认」文件夹</div><button class="kb-empty-btn" onclick="gotoRecent()">去「最近」挑选</button></div>`;
 }
+function folderSearchItems(fd) {
+  const files = fd.files.map(fid => FILES.find(x => x.id === fid)).filter(Boolean);
+  const titleHits = typeFilter(files.filter(nameMatch));
+  const contentHits = state.q ? typeFilter(files.filter(contentMatch)).filter(f => !titleHits.includes(f)) : [];
+  return { titleHits, contentHits, items: [...titleHits, ...contentHits] };
+}
 function mineHtml() {
   const filtered = state.q || state.type !== '全部类型';
+  const anyHit = FOLDERS.some(fd => folderSearchItems(fd).items.length);
   const guide = !savedFiles().length && !filtered ? mineEmptyHtml()
-    : filtered && !FOLDERS.some(fd => applyFilter(fd.files.map(fid => FILES.find(x => x.id === fid)).filter(Boolean)).length) ? '<div class="kb-empty">没有符合条件的资料</div>' : '';
+    : filtered && !anyHit ? '<div class="kb-empty">没有符合条件的资料</div>' : '';
   if (state.view === 'grid') {
     let html = `${guide}` + FOLDERS.map(fd => {
-      const items = applyFilter(fd.files.map(fid => FILES.find(x => x.id === fid)).filter(Boolean));
+      const { items } = folderSearchItems(fd);
       if (filtered && !items.length) return '';
-      return folderHeaderHtml(fd) + (state.closedFolders[fd.id] ? '' : `<div class="kb-grid" style="margin:4px 0 8px">${items.map(cardHtml).join('') || '<div class="kb-empty" style="padding:22px">空文件夹</div>'}</div>`);
+      const open = !state.closedFolders[fd.id] || (state.q && fd.files.some(id => { const f = FILES.find(x => x.id === id); return f && contentMatch(f); }));
+      return folderHeaderHtml(fd) + (open ? `<div class="kb-grid" style="margin:4px 0 8px">${items.map(f => cardHtml(f, contentMatch(f) && !nameMatch(f) ? snippetHtml(fileText(f), state.q) : '')).join('') || '<div class="kb-empty" style="padding:22px">空文件夹</div>'}</div>` : '');
     }).join('');
     return html;
   }
   const rows = FOLDERS.map(fd => {
-    const items = applyFilter(fd.files.map(fid => FILES.find(x => x.id === fid)).filter(Boolean));
+    const { items } = folderSearchItems(fd);
     if (filtered && !items.length) return '';
+    const hasContent = state.q && fd.files.some(id => { const f = FILES.find(x => x.id === id); return f && contentMatch(f); });
+    if (hasContent && state.closedFolders[fd.id]) state.closedFolders[fd.id] = false;
     return folderRowHtml(fd);
   }).join('');
   return `${guide}<div class="kb-list">${headRowHtml()}${rows}</div>`;
