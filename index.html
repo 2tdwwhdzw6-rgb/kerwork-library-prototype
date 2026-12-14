@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v54</title>
+<title>KerWork 资料库 · 原型 v55</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -866,9 +866,6 @@ function saveOne(id) {
   const f = FILES.find(x => x.id === id);
   if (!f) return;
   if (f.saved) { unsaveOne(f); return; }
-  /* 引用模型：同会话同名 = 同一路径，已收藏则不重复入库 */
-  const dup = savedFiles().find(x => x.conv === f.conv && x.name === f.name);
-  if (dup) { touch(id); renderAll(); toast('文件已收藏'); return; }
   f.saved = true;
   putInDefault(f);
   renderAll();
@@ -999,7 +996,6 @@ function openFolderMenu(id, btn) {
 function addToTask(id) {
   const f = FILES.find(x => x.id === id);
   if (!f) return;
-  f.uses = (f.uses || 0) + 1;
   touch(id);
   home = freshHome();
   home.chips = [f];
@@ -1274,7 +1270,7 @@ function renderPicker(q) {
       .map(fd => ({ id: 'fold-' + fd.id, name: fd.name, ext: 'DIR', color: '#f5b840', isFolder: true, count: fd.files.length }));
     home.chips = [...home.chips, ...fileChips, ...folderChips];
     const n = fileChips.length + folderChips.length;
-    fileChips.forEach(f => { f.uses = (f.uses || 0) + 1; touch(f.id); });
+    fileChips.forEach(f => touch(f.id));
     closePicker();
     renderHome();
     toast(`已添加 ${n} 项引用`);
