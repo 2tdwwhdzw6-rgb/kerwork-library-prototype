@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v63</title>
+<title>KerWork 资料库 · 原型 v65</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -577,7 +577,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
               <input id="kbSearch" placeholder="搜索资料"/>
               <button class="kb-search-clear" id="kbSearchClear" title="清空搜索">✕</button>
             </div>
-            <button class="kb-new-btn" id="kbNewBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新建</button>
+            <button class="kb-new-btn" id="kbNewBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>新建文件夹</button>
           </div>
         </header>
         <nav class="kb-toolbar">
@@ -597,10 +597,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   </main>
 </div>
 
-<!-- 新建菜单 -->
-<div class="menu" id="newMenu">
-  <button class="menu-item" data-nm="folder"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>新建文件夹</button>
-</div>
 <!-- 快速添加菜单 -->
 <div class="menu" id="addMenu"></div>
 
@@ -1074,7 +1070,9 @@ function openFolderMenu(id, btn) {
     closeMenus();
     confirmDlg({
       title: '删除文件夹？',
-      body: `确定要删除“${fd.name}”吗？${fd.files.length ? `文件夹内 ${fd.files.length} 个文件的收藏记录将一并删除，源文件不受影响。` : ''}`,
+      body: fd.files.length
+        ? `确定要删除“${fd.name}”吗？将删除其中 ${fd.files.length} 个文件（${fd.files.slice(0, 2).map(id => { const f = FILES.find(x => x.id === id); return f ? '“' + f.name + '”' : ''; }).join('、')}${fd.files.length > 2 ? ' 等' : ''}）及对应源文件，删除后无法恢复。`
+        : `确定要删除“${fd.name}”吗？`,
       desc: fd.files.length === 0 ? '空文件夹，仅删除文件夹本身' : '',
       okLabel: '删除',
       onOk: () => {
@@ -1623,12 +1621,8 @@ function bindContent() {
     toast(`已移入「${def.name}」文件夹`);
   };
 }
-$('#kbNewBtn').onclick = e => {
-  e.stopPropagation();
-  const m = $('#newMenu');
-  const open = m.classList.contains('show');
-  closeMenus();
-  if (!open) { const r = e.currentTarget.getBoundingClientRect(); m.style.top = r.bottom + 6 + 'px'; m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 216)) + 'px'; m.classList.add('show'); }
+$('#kbNewBtn').onclick = () => {
+  createFolder();
 };
 $('#settingsBtn').onclick = e => { e.stopPropagation(); state.page = 'settings'; render(); };
 $('#homePage').onclick = e => {
@@ -1636,13 +1630,6 @@ $('#homePage').onclick = e => {
   if (x) { home.chips = home.chips.filter(f => String(f.id) !== x.dataset.rmchip); render(); }
 };
 $('#newTaskBtn').onclick = () => { home = freshHome(); state.page = 'home'; render(); };
-$('#newMenu').onclick = e => {
-  const b = e.target.closest('[data-nm]');
-  if (!b) return;
-  closeMenus();
-  const act = b.dataset.nm;
-  if (act === 'folder') createFolder();
-};
 $('#chatPlusMenu').onclick = e => {
   const b = e.target.closest('[data-cp]');
   if (!b) return;
@@ -1658,7 +1645,7 @@ document.querySelectorAll('.nav-item').forEach(n => n.onclick = () => {
   if (n.dataset.nav !== '资料库') toast(`原型演示：切换到「${n.dataset.nav}」`);
   else { state.page = 'lib'; render(); }
 });
-document.addEventListener('click', e => { if (!e.target.closest('.menu') && !e.target.closest('#kbNewBtn')) closeMenus(); });
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
 
 render();
 </script></body>
