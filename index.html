@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>KerWork 资料库 · 原型 v66</title>
+<title>KerWork 资料库 · 原型 v67</title>
 <link rel="icon" href="data:,"/>
 <style>
 :root {
@@ -909,7 +909,7 @@ function previewWindow(id) {
   const m = $('#pvMask');
   const isSheet = ['xlsx', 'csv'].includes(f.ext);
   const content = isSheet
-    ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">📊</div><p style="font-weight:600;color:var(--text);margin-bottom:14px">表格文件支持用本机应用打开</p><button class="pv-btn" onclick="openOpenWith(${f.id}, event.clientX, event.clientY)">打开方式</button></div></div>`
+    ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">📊</div><p style="font-weight:600;color:var(--text);margin-bottom:8px">表格文件暂不支持在线预览</p><p style="color:var(--muted);font-size:12px">可通过右上角「打开方式」用本机应用打开</p></div></div>`
     : f.ext === 'pptx'
       ? `<div class="pv-slides">
           <div class="pv-slide cover">年终汇报 · Q4 复盘与展望</div>
@@ -1111,7 +1111,7 @@ function sidePaneHtml() {
   if (!f) { state.sidePreview = null; return ''; }
   const isSheet = ['xlsx', 'csv'].includes(f.ext);
   const content = isSheet
-    ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">📊</div><p style="font-weight:600;color:var(--text);margin-bottom:14px">表格文件支持用本机应用打开</p><button class="pv-btn" onclick="openOpenWith(${f.id}, event.clientX, event.clientY)">打开方式</button></div></div>`
+    ? `<div class="pv-nosupp"><div><div style="font-size:40px;margin-bottom:12px">📊</div><p style="font-weight:600;color:var(--text);margin-bottom:8px">表格文件暂不支持在线预览</p><p style="color:var(--muted);font-size:12px">可通过右上角「打开方式」用本机应用打开</p></div></div>`
     : f.ext === 'pptx'
       ? `<div class="pv-slides">
           <div class="pv-slide cover">年终汇报 · Q4 复盘与展望</div>
